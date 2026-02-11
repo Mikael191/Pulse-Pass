@@ -3,7 +3,7 @@ import { Bebas_Neue, Manrope } from "next/font/google";
 import "./globals.css";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
-import { getCurrentUser } from "@/lib/session";
+import { CartProvider } from "@/components/providers/cart-provider";
 
 const manrope = Manrope({
   variable: "--font-manrope",
@@ -17,29 +17,37 @@ const bebasNeue = Bebas_Neue({
 });
 
 export const metadata: Metadata = {
-  title: "PulsePass | Venda de Ingressos",
-  description: "Site full stack para venda de ingressos com Next.js + Prisma.",
+  title: {
+    default: "PulsePass",
+    template: "%s | PulsePass",
+  },
+  description:
+    "Compre ingressos para shows e festivais com informação clara de lote, política de reembolso e QR para check-in.",
+  openGraph: {
+    title: "PulsePass",
+    description:
+      "Agenda de shows e festivais com compra online e ingressos digitais com QR Code.",
+    type: "website",
+    locale: "pt_BR",
+  },
 };
 
-export const dynamic = "force-dynamic";
-
-export default async function RootLayout({
+export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const user = await getCurrentUser();
-
   return (
     <html lang="pt-BR">
       <body className={`${manrope.variable} ${bebasNeue.variable} antialiased`}>
-        <div className="site-bg min-h-screen">
-          <SiteHeader user={user} />
-          <main className="mx-auto w-full max-w-7xl px-4 py-8 md:px-8 md:py-10">{children}</main>
-          <SiteFooter />
-        </div>
+        <CartProvider>
+          <div className="site-bg min-h-screen">
+            <SiteHeader />
+            <main className="mx-auto w-full max-w-7xl px-4 py-8 md:px-8 md:py-10">{children}</main>
+            <SiteFooter />
+          </div>
+        </CartProvider>
       </body>
     </html>
   );
 }
-

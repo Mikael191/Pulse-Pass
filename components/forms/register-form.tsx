@@ -5,18 +5,15 @@ import { useRouter } from "next/navigation";
 
 export function RegisterForm() {
   const router = useRouter();
-
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
-    setSuccess(null);
     setIsLoading(true);
 
     try {
@@ -29,15 +26,14 @@ export function RegisterForm() {
       const payload = await response.json();
 
       if (!response.ok) {
-        setError(payload.message ?? "Nao foi possivel criar a conta.");
+        setError(payload.message ?? "Não foi possível criar sua conta.");
         return;
       }
 
-      setSuccess("Conta criada com sucesso. Redirecionando...");
       router.push("/painel");
       router.refresh();
     } catch {
-      setError("Falha de rede. Tente novamente.");
+      setError("Falha de conexão. Tente novamente.");
     } finally {
       setIsLoading(false);
     }
@@ -45,52 +41,68 @@ export function RegisterForm() {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      <h2 className="font-display text-4xl text-zinc-50">Criar conta</h2>
+      <header className="space-y-1">
+        <p className="text-xs uppercase tracking-[0.16em] muted">Novo cadastro</p>
+        <h1 className="font-display text-6xl leading-[0.9]">Criar conta</h1>
+      </header>
 
-      <label className="block space-y-2">
-        <span className="text-xs uppercase tracking-[0.2em] text-zinc-400">Nome</span>
+      <div className="space-y-2">
+        <label htmlFor="name" className="text-xs uppercase tracking-[0.16em] muted">
+          Nome completo
+        </label>
         <input
+          id="name"
           type="text"
+          autoComplete="name"
           required
           value={name}
           onChange={(event) => setName(event.target.value)}
-          className="w-full rounded-xl border border-zinc-700 bg-zinc-900/80 px-4 py-3 text-zinc-100 outline-none transition focus:border-orange-300"
+          className="form-field"
+          placeholder="Ex.: Júlia Martins"
         />
-      </label>
+      </div>
 
-      <label className="block space-y-2">
-        <span className="text-xs uppercase tracking-[0.2em] text-zinc-400">Email</span>
+      <div className="space-y-2">
+        <label htmlFor="email" className="text-xs uppercase tracking-[0.16em] muted">
+          E-mail
+        </label>
         <input
+          id="email"
           type="email"
+          autoComplete="email"
           required
           value={email}
           onChange={(event) => setEmail(event.target.value)}
-          className="w-full rounded-xl border border-zinc-700 bg-zinc-900/80 px-4 py-3 text-zinc-100 outline-none transition focus:border-orange-300"
+          className="form-field"
+          placeholder="você@email.com"
         />
-      </label>
+      </div>
 
-      <label className="block space-y-2">
-        <span className="text-xs uppercase tracking-[0.2em] text-zinc-400">Senha</span>
+      <div className="space-y-2">
+        <label htmlFor="password" className="text-xs uppercase tracking-[0.16em] muted">
+          Senha
+        </label>
         <input
+          id="password"
           type="password"
+          autoComplete="new-password"
           required
           value={password}
           onChange={(event) => setPassword(event.target.value)}
-          className="w-full rounded-xl border border-zinc-700 bg-zinc-900/80 px-4 py-3 text-zinc-100 outline-none transition focus:border-orange-300"
+          className="form-field"
         />
-      </label>
+        <p className="text-xs muted">Use pelo menos 8 caracteres, com número e letra maiúscula.</p>
+      </div>
 
       {error ? <p className="text-sm text-red-300">{error}</p> : null}
-      {success ? <p className="text-sm text-emerald-300">{success}</p> : null}
 
       <button
         type="submit"
         disabled={isLoading}
-        className="w-full rounded-xl bg-orange-500 px-4 py-3 text-sm font-bold uppercase tracking-[0.18em] text-zinc-950 transition hover:bg-orange-400 disabled:opacity-60"
+        className="btn-primary w-full disabled:cursor-not-allowed disabled:opacity-60"
       >
-        {isLoading ? "Criando..." : "Criar conta"}
+        {isLoading ? "Criando conta..." : "Criar conta"}
       </button>
     </form>
   );
 }
-

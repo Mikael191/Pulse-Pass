@@ -1,51 +1,66 @@
+import Image from "next/image";
 import Link from "next/link";
 import type { Event } from "@prisma/client";
-import { formatDate, formatMoney } from "@/lib/formatters";
+import { formatDateShort, formatMoney, formatNumber } from "@/lib/formatters";
 
 type EventCardProps = {
   event: Event;
 };
 
 export function EventCard({ event }: EventCardProps) {
-  const ticketsLeft = Math.max(event.totalTickets - event.ticketsSold, 0);
+  const availableTickets = Math.max(event.totalTickets - event.ticketsSold, 0);
 
   return (
-    <article className="group overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-900/70 shadow-[0_20px_45px_-30px_rgba(0,0,0,0.7)] transition hover:border-zinc-600">
-      <div
-        className="h-48 w-full bg-cover bg-center"
-        style={{ backgroundImage: `linear-gradient(180deg, rgba(0,0,0,0.15), rgba(0,0,0,0.65)), url(${event.bannerUrl})` }}
-      />
+    <article className="surface overflow-hidden transition-transform duration-200 hover:-translate-y-0.5">
+      <div className="relative h-48 w-full">
+        <Image
+          src={event.bannerUrl}
+          alt={`Capa do evento ${event.title}`}
+          fill
+          sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+          className="object-cover"
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 to-transparent" />
+        <span className="absolute left-4 top-4 rounded-full border border-cyan-200/50 bg-slate-950/70 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-cyan-100">
+          {event.category === "SHOW" ? "Show" : "Festival"}
+        </span>
+      </div>
+
       <div className="space-y-4 p-5">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-zinc-400">{event.category}</p>
-          <h3 className="mt-2 font-display text-3xl leading-[0.92] text-zinc-100">{event.title}</h3>
+          <h3 className="text-xl font-semibold leading-tight text-[var(--text)]">{event.title}</h3>
+          <p className="mt-1 text-sm muted">{event.summary}</p>
         </div>
 
-        <div className="space-y-1 text-sm text-zinc-300">
-          <p>{formatDate(event.eventDate)}</p>
-          <p>
-            {event.city} • {event.venue}
-          </p>
-        </div>
-
-        <div className="flex items-center justify-between">
-          <div>
-            <p className="text-xs uppercase tracking-[0.18em] text-zinc-500">A partir de</p>
-            <p className="text-xl font-bold text-orange-300">{formatMoney(event.priceCents)}</p>
+        <dl className="space-y-1 text-sm">
+          <div className="flex justify-between gap-3">
+            <dt className="muted">Data</dt>
+            <dd>{formatDateShort(event.eventDate)}</dd>
           </div>
-          <p className="text-xs uppercase tracking-[0.14em] text-zinc-400">
-            {ticketsLeft > 0 ? `${ticketsLeft} restantes` : "Esgotado"}
-          </p>
-        </div>
+          <div className="flex justify-between gap-3">
+            <dt className="muted">Local</dt>
+            <dd className="text-right">
+              {event.city} • {event.venue}
+            </dd>
+          </div>
+          <div className="flex justify-between gap-3">
+            <dt className="muted">Preço</dt>
+            <dd className="font-semibold text-orange-300">{formatMoney(event.priceCents)}</dd>
+          </div>
+          <div className="flex justify-between gap-3">
+            <dt className="muted">Disponibilidade</dt>
+            <dd className="text-right text-sm">
+              {availableTickets > 0
+                ? `${formatNumber(availableTickets)} disponíveis neste lote`
+                : "Lote esgotado"}
+            </dd>
+          </div>
+        </dl>
 
-        <Link
-          href={`/eventos/${event.slug}`}
-          className="inline-flex w-full items-center justify-center rounded-xl border border-cyan-300/60 px-4 py-3 text-xs font-bold uppercase tracking-[0.2em] text-cyan-200 transition hover:border-cyan-200 hover:text-cyan-100"
-        >
-          Comprar ingresso
+        <Link href={`/eventos/${event.slug}`} className="btn-secondary w-full">
+          Ver detalhes
         </Link>
       </div>
     </article>
   );
 }
-

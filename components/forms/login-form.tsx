@@ -1,12 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import { FormEvent, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 
 export function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -27,7 +27,7 @@ export function LoginForm() {
       const payload = await response.json();
 
       if (!response.ok) {
-        setError(payload.message ?? "Nao foi possivel entrar.");
+        setError(payload.message ?? "Não foi possível entrar agora.");
         return;
       }
 
@@ -35,7 +35,7 @@ export function LoginForm() {
       router.push(nextPath);
       router.refresh();
     } catch {
-      setError("Falha de rede. Tente novamente.");
+      setError("Não foi possível conectar ao servidor. Tente novamente.");
     } finally {
       setIsLoading(false);
     }
@@ -43,40 +43,57 @@ export function LoginForm() {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      <h2 className="font-display text-4xl text-zinc-50">Entrar</h2>
+      <header className="space-y-1">
+        <p className="text-xs uppercase tracking-[0.16em] muted">Acessar conta</p>
+        <h1 className="font-display text-6xl leading-[0.9]">Entrar</h1>
+      </header>
 
-      <label className="block space-y-2">
-        <span className="text-xs uppercase tracking-[0.2em] text-zinc-400">Email</span>
+      <div className="space-y-2">
+        <label htmlFor="email" className="text-xs uppercase tracking-[0.16em] muted">
+          E-mail
+        </label>
         <input
+          id="email"
           type="email"
+          autoComplete="email"
           required
           value={email}
           onChange={(event) => setEmail(event.target.value)}
-          className="w-full rounded-xl border border-zinc-700 bg-zinc-900/80 px-4 py-3 text-zinc-100 outline-none transition focus:border-cyan-300"
+          className="form-field"
+          placeholder="você@email.com"
         />
-      </label>
+      </div>
 
-      <label className="block space-y-2">
-        <span className="text-xs uppercase tracking-[0.2em] text-zinc-400">Senha</span>
+      <div className="space-y-2">
+        <label htmlFor="password" className="text-xs uppercase tracking-[0.16em] muted">
+          Senha
+        </label>
         <input
+          id="password"
           type="password"
+          autoComplete="current-password"
           required
           value={password}
           onChange={(event) => setPassword(event.target.value)}
-          className="w-full rounded-xl border border-zinc-700 bg-zinc-900/80 px-4 py-3 text-zinc-100 outline-none transition focus:border-cyan-300"
+          className="form-field"
         />
-      </label>
+      </div>
+
+      <div className="flex items-center justify-between gap-3">
+        <Link href="#" className="text-sm text-cyan-200 underline underline-offset-4">
+          Esqueci minha senha
+        </Link>
+      </div>
 
       {error ? <p className="text-sm text-red-300">{error}</p> : null}
 
       <button
         type="submit"
         disabled={isLoading}
-        className="w-full rounded-xl bg-cyan-400 px-4 py-3 text-sm font-bold uppercase tracking-[0.18em] text-zinc-950 transition hover:bg-cyan-300 disabled:opacity-60"
+        className="btn-primary w-full disabled:cursor-not-allowed disabled:opacity-60"
       >
-        {isLoading ? "Entrando..." : "Entrar na conta"}
+        {isLoading ? "Entrando..." : "Entrar"}
       </button>
     </form>
   );
 }
-

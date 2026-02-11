@@ -9,14 +9,16 @@ export function LogoutButton() {
 
   async function handleLogout() {
     setIsLoading(true);
-
-    await fetch("/api/auth/logout", {
-      method: "POST",
-      credentials: "include",
-    });
-
-    router.push("/");
-    router.refresh();
+    try {
+      await fetch("/api/auth/logout", {
+        method: "POST",
+        credentials: "include",
+      });
+    } finally {
+      router.push("/");
+      router.refresh();
+      setIsLoading(false);
+    }
   }
 
   return (
@@ -24,10 +26,9 @@ export function LogoutButton() {
       type="button"
       onClick={handleLogout}
       disabled={isLoading}
-      className="rounded-full border border-zinc-700/70 px-4 py-2 text-xs font-semibold uppercase tracking-[0.2em] text-zinc-200 transition hover:border-zinc-300 hover:text-white disabled:opacity-60"
+      className="rounded-full border border-[var(--border)] px-4 py-2 text-xs font-semibold uppercase tracking-[0.14em] transition hover:border-slate-200 disabled:opacity-60"
     >
       {isLoading ? "Saindo..." : "Sair"}
     </button>
   );
 }
-

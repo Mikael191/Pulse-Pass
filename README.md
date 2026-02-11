@@ -1,164 +1,136 @@
-# PulsePass - Plataforma de venda de ingressos
+# PulsePass
 
-Site full stack pronto para deploy na Vercel, com frontend e backend no mesmo projeto Next.js.
+Aplicação full-stack de venda de ingressos com Next.js + Prisma.
 
-## Tecnologias
+## Stack
 - Next.js 16 (App Router)
 - React 19 + TypeScript
 - Tailwind CSS 4
 - Prisma ORM
 - PostgreSQL
-- JWT em cookie HTTP-only
+- Autenticação via JWT em cookie HTTP-only
 
-## Funcionalidades
-- Cadastro e login de usuarios
-- Sessao autenticada por cookie seguro
-- Listagem de eventos
-- Pagina detalhada de cada evento
-- Compra de ingressos com controle de disponibilidade
-- Painel do cliente com historico de pedidos
-- Painel admin para criar novos eventos
-- Seed inicial com admin + eventos de exemplo
+## Fluxo do produto
+- Home com destaque, seção “Como funciona” e próximos eventos
+- Agenda `/eventos` com filtros de cidade, categoria, período e ordenação
+- Página de evento com informações completas e botão “Adicionar ao carrinho”
+- Carrinho `/carrinho`
+- Checkout em 2 etapas `/checkout` (dados do comprador + revisão/pagamento simulado)
+- Pedido `/pedido/[id]` com:
+  - ingressos por item
+  - QR Code por ingresso
+  - “Adicionar ao calendário” (arquivo `.ics`)
+  - “Baixar PDF” do comprovante
 
-## Estrutura de pastas
+## Estrutura de pastas (resumo)
 ```txt
-.
-|-- app/
-|   |-- admin/page.tsx
-|   |-- api/
-|   |   |-- auth/
-|   |   |   |-- login/route.ts
-|   |   |   |-- logout/route.ts
-|   |   |   |-- me/route.ts
-|   |   |   `-- register/route.ts
-|   |   |-- events/
-|   |   |   |-- [slug]/route.ts
-|   |   |   `-- route.ts
-|   |   `-- orders/
-|   |       |-- me/route.ts
-|   |       `-- route.ts
-|   |-- entrar/page.tsx
-|   |-- eventos/
-|   |   |-- [slug]/page.tsx
-|   |   `-- page.tsx
-|   |-- painel/page.tsx
-|   |-- globals.css
-|   |-- layout.tsx
-|   |-- not-found.tsx
-|   `-- page.tsx
-|-- components/
-|   |-- forms/
-|   |   |-- buy-ticket-form.tsx
-|   |   |-- create-event-form.tsx
-|   |   |-- login-form.tsx
-|   |   `-- register-form.tsx
-|   |-- event-card.tsx
-|   |-- hero.tsx
-|   |-- logout-button.tsx
-|   |-- site-footer.tsx
-|   `-- site-header.tsx
-|-- lib/
-|   |-- auth.ts
-|   |-- formatters.ts
-|   |-- prisma.ts
-|   |-- request-auth.ts
-|   |-- session.ts
-|   |-- slugify.ts
-|   `-- validators.ts
-|-- prisma/
-|   |-- schema.prisma
-|   `-- seed.ts
-|-- .env.example
-|-- package.json
-`-- README.md
+app/
+  admin/
+  api/
+    auth/
+    checkout/
+    events/
+    orders/
+  carrinho/
+  checkout/
+  criar-conta/
+  entrar/
+  eventos/
+  painel/
+  pedido/[id]/
+  privacidade/
+  reembolso/
+  sobre/
+  suporte/
+  termos/
+components/
+  cart/
+  checkout/
+  forms/
+  providers/
+lib/
+prisma/
+  migrations/
+  schema.prisma
+  seed.ts
 ```
 
-## Como rodar local (sem Docker)
+## Variáveis de ambiente
+Crie um `.env` com:
 
-### 1) Instalar dependencias
+```env
+DATABASE_URL="postgresql://USER:PASSWORD@HOST:5432/ingress?schema=public"
+JWT_SECRET="troque-por-um-segredo-forte"
+ADMIN_EMAIL="admin@pulsepass.com"
+ADMIN_PASSWORD="Admin@123456"
+NEXT_PUBLIC_APP_URL="http://localhost:3000"
+```
+
+## Comandos
+Instalar dependências:
 ```bash
 npm install
 ```
 
-### 2) Criar arquivo de ambiente
-Windows (PowerShell):
-```powershell
-Copy-Item .env.example .env
-```
-
-Linux/Mac:
+Gerar Prisma Client:
 ```bash
-cp .env.example .env
+npm run db:generate
 ```
 
-### 3) Configurar o `.env`
-Preencha principalmente:
-- `DATABASE_URL`
-- `JWT_SECRET`
-- `ADMIN_EMAIL`
-- `ADMIN_PASSWORD`
-
-### 4) Criar estrutura do banco
+Aplicar migrations:
 ```bash
 npm run db:migrate -- --name init
 ```
 
-Se quiser so sincronizar rapido sem migration:
+Aplicar migrations em produção:
 ```bash
-npm run db:push
+npm run db:deploy
 ```
 
-### 5) Popular dados iniciais (admin + eventos)
+Popular dados iniciais (admin + eventos):
 ```bash
 npm run db:seed
 ```
 
-### 6) Rodar o projeto
+Rodar local:
 ```bash
 npm run dev
 ```
 
-Acesse: `http://localhost:3000`
+Build de produção:
+```bash
+npm run build
+```
 
-## Admin inicial
-O admin vem do `.env`:
-- Email: `ADMIN_EMAIL`
-- Senha: `ADMIN_PASSWORD`
+## Usuário admin inicial
+- E-mail: valor de `ADMIN_EMAIL`
+- Senha: valor de `ADMIN_PASSWORD`
 
-## Deploy na Vercel
-1. Suba o projeto para GitHub.
-2. Importe o repo na Vercel.
-3. Configure as variaveis de ambiente na Vercel:
+## Segurança implementada
+- Senha com hash forte (`bcryptjs`)
+- Cookie de sessão HTTP-only
+- Rate limit simples em rotas de login/cadastro/checkout
+- Mensagens de erro sem exposição de dados sensíveis
+
+## Pagamento
+Checkout usa gateway **simulado** com arquitetura pronta para troca por Stripe (`lib/payments.ts`).
+
+## Deploy na Vercel (checklist)
+1. Subir o projeto no GitHub.
+2. Importar o repositório na Vercel.
+3. Configurar variáveis de ambiente:
    - `DATABASE_URL`
    - `JWT_SECRET`
    - `ADMIN_EMAIL`
    - `ADMIN_PASSWORD`
-4. Use um banco PostgreSQL gerenciado (Neon/Supabase/Railway/Vercel Postgres).
-5. Em seguida rode migration no banco de producao (via CLI local apontando para DB de prod):
+   - `NEXT_PUBLIC_APP_URL` (URL final do projeto)
+4. Executar migration no banco de produção:
 ```bash
-npx prisma migrate deploy
+npm run db:deploy
+```
+5. Rodar seed no banco de produção:
+```bash
 npm run db:seed
 ```
 
-A Vercel vai executar o build normalmente (`npm run build`) e o Prisma Client e gerado no `postinstall`.
-
-## Rotas principais
-Frontend:
-- `/`
-- `/eventos`
-- `/eventos/[slug]`
-- `/entrar`
-- `/painel`
-- `/admin`
-
-API:
-- `POST /api/auth/register`
-- `POST /api/auth/login`
-- `POST /api/auth/logout`
-- `GET /api/auth/me`
-- `GET /api/events`
-- `POST /api/events` (admin)
-- `GET /api/events/[slug]`
-- `POST /api/orders`
-- `GET /api/orders/me`
-
+Não é necessário Docker.

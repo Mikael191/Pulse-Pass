@@ -1,8 +1,14 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/session";
-import { formatDate, formatMoney } from "@/lib/formatters";
+import { formatDateTime, formatMoney } from "@/lib/formatters";
+
+export const metadata: Metadata = {
+  title: "Minha conta",
+  description: "Consulte seus pedidos, ingressos e comprovantes.",
+};
 
 export default async function DashboardPage() {
   const user = await getCurrentUser();
@@ -14,11 +20,8 @@ export default async function DashboardPage() {
   const orders = await prisma.order.findMany({
     where: { userId: user.id },
     include: {
-      items: {
-        include: {
-          event: true,
-        },
-      },
+      items: true,
+      tickets: true,
     },
     orderBy: { createdAt: "desc" },
   });
@@ -26,50 +29,53 @@ export default async function DashboardPage() {
   return (
     <div className="space-y-6">
       <header className="space-y-2">
-        <p className="text-xs uppercase tracking-[0.2em] text-zinc-500">Conta</p>
-        <h1 className="font-display text-6xl leading-[0.9] text-zinc-100">MEUS INGRESSOS</h1>
-        <p className="text-zinc-300">Bem-vindo, {user.name}. Aqui ficam seus pedidos confirmados.</p>
+        <p className="text-xs uppercase tracking-[0.16em] muted">Conta</p>
+        <h1 className="font-display text-6xl leading-[0.9]">Meus pedidos</h1>
+        <p className="text-sm muted">Olá, {user.name}. Aqui ficam seus ingressos e comprovantes.</p>
       </header>
 
       {orders.length === 0 ? (
-        <div className="rounded-2xl border border-zinc-800 bg-zinc-900/70 p-8 text-zinc-300">
-          <p>Voce ainda nao comprou ingressos.</p>
-          <Link
-            href="/eventos"
-            className="mt-4 inline-flex rounded-full border border-cyan-300/70 px-4 py-2 text-xs font-bold uppercase tracking-[0.2em] text-cyan-200"
-          >
-            Ver eventos
+        <section className="surface p-8">
+          <p className="text-sm muted">Você ainda não comprou ingressos.</p>
+          <Link href="/eventos" className="btn-primary mt-4">
+            Ver agenda
           </Link>
-        </div>
+        </section>
       ) : (
         <div className="space-y-4">
           {orders.map((order) => (
-            <article key={order.id} className="rounded-2xl border border-zinc-800 bg-zinc-900/70 p-5">
-              <div className="flex flex-wrap items-center justify-between gap-3">
+            <article key={order.id} className="surface p-5">
+              <div className="flex flex-wrap items-start justify-between gap-4">
                 <div>
-                  <p className="text-xs uppercase tracking-[0.2em] text-zinc-500">Pedido</p>
-                  <p className="font-mono text-sm text-zinc-300">{order.id}</p>
+                  <p className="text-xs uppercase tracking-[0.16em] muted">Pedido</p>
+                  <p className="font-mono text-sm">{order.id}</p>
+                  <p className="text-sm muted">{formatDateTime(order.confirmedAt ?? order.createdAt)}</p>
                 </div>
                 <div className="text-right">
-                  <p className="text-xs uppercase tracking-[0.2em] text-zinc-500">Total</p>
-                  <p className="text-xl font-bold text-orange-300">{formatMoney(order.totalCents)}</p>
+                  <p className="text-xs uppercase tracking-[0.16em] muted">Total</p>
+                  <p className="text-lg font-semibold text-orange-300">{formatMoney(order.totalCents)}</p>
+                  <p className="text-sm muted">{order.tickets.length} ingresso(s)</p>
                 </div>
               </div>
 
-              <p className="mt-3 text-sm text-zinc-400">{formatDate(order.createdAt)}</p>
-
-              <div className="mt-4 space-y-3">
+              <div className="mt-4 space-y-2">
                 {order.items.map((item) => (
-                  <div key={item.id} className="rounded-xl border border-zinc-800/80 bg-zinc-950/60 p-4">
-                    <p className="font-semibold text-zinc-100">{item.event.title}</p>
-                    <p className="text-sm text-zinc-400">
-                      {item.quantity}x ingressos • {formatMoney(item.unitPriceCents)} cada
-                    </p>
-                    <p className="text-sm text-zinc-300">
-                      {item.event.city} • {item.event.venue}
+                  <div key={item.id} className="panel p-3">
+                    <p className="font-semibold">{item.eventTitle}</p>
+                    <p className="text-sm muted">
+                      {item.quantity} x {formatMoney(item.unitPriceCents)} • {item.eventVenue}, {item.eventCity}
                     </p>
                   </div>
                 ))}
+              </div>
+
+              <div className="mt-4 flex flex-wrap gap-2">
+                <Link href={`/pedido/${order.id}`} className="btn-secondary">
+                  Ver ingresso
+                </Link>
+                <Link href={`/api/orders/${order.id}/pdf`} className="btn-secondary">
+                  Baixar PDF
+                </Link>
               </div>
             </article>
           ))}
@@ -78,4 +84,3 @@ export default async function DashboardPage() {
     </div>
   );
 }
-
