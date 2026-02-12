@@ -1,64 +1,49 @@
 import { NextRequest, NextResponse } from "next/server";
-import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { getUserFromRequest } from "@/lib/request-auth";
-import { eventCreateSchema, eventsFilterSchema } from "@/lib/validators";
+import { eventCreateSchema } from "@/lib/validators";
 import { slugify } from "@/lib/slugify";
 import { logServerError } from "@/lib/logger";
+import { buildEventOrderBy, buildEventWhere, parseEventFilters } from "@/lib/events-query";
 
 export async function GET(request: NextRequest) {
   try {
-    const query = eventsFilterSchema.safeParse({
-      city: request.nextUrl.searchParams.get("city") || undefined,
-      category: request.nextUrl.searchParams.get("category") || undefined,
-      period: request.nextUrl.searchParams.get("period") || undefined,
-      sort: request.nextUrl.searchParams.get("sort") || undefined,
+    const filters = parseEventFilters({
+      q: request.nextUrl.searchParams.get("q") ?? undefined,
+      city: request.nextUrl.searchParams.get("city") ?? undefined,
+      category: request.nextUrl.searchParams.get("category") ?? undefined,
+      when: request.nextUrl.searchParams.get("when") ?? undefined,
+      dateFrom: request.nextUrl.searchParams.get("dateFrom") ?? undefined,
+      dateTo: request.nextUrl.searchParams.get("dateTo") ?? undefined,
+      price: request.nextUrl.searchParams.get("price") ?? undefined,
+      sort: request.nextUrl.searchParams.get("sort") ?? undefined,
+      page: request.nextUrl.searchParams.get("page") ?? undefined,
     });
 
-    const parsedQuery = query.success
-      ? query.data
-      : { city: undefined, category: "all", period: "all", sort: "date" };
-    const now = new Date();
+    const PAGE_SIZE = 24;
+    const where = buildEventWhere(filters);
+    const orderBy = buildEventOrderBy(filters);
 
-    const where: Prisma.EventWhereInput = {
-      eventDate: { gte: now },
-    };
+    const [total, events] = await Promise.all([
+      prisma.event.count({ where }),
+      prisma.event.findMany({
+        where,
+        orderBy,
+        skip: (filters.page - 1) * PAGE_SIZE,
+        take: PAGE_SIZE,
+      }),
+    ]);
 
-    if (parsedQuery.city && parsedQuery.city !== "all") {
-      where.city = parsedQuery.city;
-    }
-
-    if (parsedQuery.category === "SHOW" || parsedQuery.category === "FESTIVAL") {
-      where.category = parsedQuery.category;
-    }
-
-    if (parsedQuery.period === "30") {
-      where.eventDate = {
-        gte: now,
-        lte: new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000),
-      };
-    }
-
-    if (parsedQuery.period === "90") {
-      where.eventDate = {
-        gte: now,
-        lte: new Date(now.getTime() + 90 * 24 * 60 * 60 * 1000),
-      };
-    }
-
-    const orderBy: Prisma.EventOrderByWithRelationInput =
-      parsedQuery.sort === "price_asc"
-        ? { priceCents: "asc" }
-        : parsedQuery.sort === "price_desc"
-          ? { priceCents: "desc" }
-          : { eventDate: "asc" };
-
-    const events = await prisma.event.findMany({
-      where,
-      orderBy,
+    return NextResponse.json({
+      events,
+      pagination: {
+        total,
+        page: filters.page,
+        pageSize: PAGE_SIZE,
+        totalPages: Math.max(1, Math.ceil(total / PAGE_SIZE)),
+      },
+      filters,
     });
-
-    return NextResponse.json({ events });
   } catch (error) {
     logServerError("events-get", error);
     return NextResponse.json({ message: "Não foi possível carregar os eventos." }, { status: 500 });
@@ -68,7 +53,6 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     const user = await getUserFromRequest(request);
-
     if (!user) {
       return NextResponse.json({ message: "Não autenticado." }, { status: 401 });
     }

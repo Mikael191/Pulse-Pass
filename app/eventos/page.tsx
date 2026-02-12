@@ -1,162 +1,116 @@
 import type { Metadata } from "next";
-import { Prisma } from "@prisma/client";
+import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { EventCard } from "@/components/event-card";
-import { eventsFilterSchema } from "@/lib/validators";
+import { EventsFilters } from "@/components/events/events-filters";
+import { Pagination } from "@/components/ui/pagination";
+import { buildEventOrderBy, buildEventWhere, parseEventFilters } from "@/lib/events-query";
 
 export const metadata: Metadata = {
   title: "Agenda de eventos",
-  description: "Filtre por cidade, categoria, período e preço para encontrar seu próximo evento.",
+  description: "Filtre por cidade, data, preço e categoria para encontrar ingressos.",
 };
 
-export const dynamic = "force-dynamic";
-export const revalidate = 60;
+export const revalidate = 120;
 
 type EventsPageProps = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
 
-const periodOptions = [
-  { value: "all", label: "Qualquer data" },
-  { value: "30", label: "Próximos 30 dias" },
-  { value: "90", label: "Próximos 90 dias" },
-];
-
-const sortOptions = [
-  { value: "date", label: "Data (mais próxima)" },
-  { value: "price_asc", label: "Menor preço" },
-  { value: "price_desc", label: "Maior preço" },
-];
+const PAGE_SIZE = 12;
 
 export default async function EventsPage({ searchParams }: EventsPageProps) {
-  const params = await searchParams;
-  const parsed = eventsFilterSchema.safeParse({
-    city: typeof params.city === "string" ? params.city : undefined,
-    category: typeof params.category === "string" ? params.category : undefined,
-    period: typeof params.period === "string" ? params.period : undefined,
-    sort: typeof params.sort === "string" ? params.sort : undefined,
-  });
+  const rawParams = await searchParams;
+  const filters = parseEventFilters(rawParams);
 
-  const filters = parsed.success
-    ? parsed.data
-    : { city: undefined, category: "all", period: "all", sort: "date" };
-  const now = new Date();
+  const where = buildEventWhere(filters);
+  const orderBy = buildEventOrderBy(filters);
 
-  const where: Prisma.EventWhereInput = {
-    eventDate: { gte: now },
-  };
-
-  if (filters.city && filters.city !== "all") {
-    where.city = filters.city;
-  }
-
-  if (filters.category === "SHOW" || filters.category === "FESTIVAL") {
-    where.category = filters.category;
-  }
-
-  if (filters.period === "30") {
-    where.eventDate = {
-      gte: now,
-      lte: new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000),
-    };
-  }
-
-  if (filters.period === "90") {
-    where.eventDate = {
-      gte: now,
-      lte: new Date(now.getTime() + 90 * 24 * 60 * 60 * 1000),
-    };
-  }
-
-  const orderBy: Prisma.EventOrderByWithRelationInput =
-    filters.sort === "price_asc"
-      ? { priceCents: "asc" }
-      : filters.sort === "price_desc"
-        ? { priceCents: "desc" }
-        : { eventDate: "asc" };
-
-  const [events, cityOptions] = await Promise.all([
+  const [totalEvents, events] = await Promise.all([
+    prisma.event.count({ where }),
     prisma.event.findMany({
       where,
       orderBy,
-    }),
-    prisma.event.findMany({
-      where: { eventDate: { gte: now } },
-      select: { city: true },
-      distinct: ["city"],
-      orderBy: { city: "asc" },
+      skip: (filters.page - 1) * PAGE_SIZE,
+      take: PAGE_SIZE,
     }),
   ]);
 
+  const totalPages = Math.max(1, Math.ceil(totalEvents / PAGE_SIZE));
+  const hasActiveFilters = Boolean(
+    filters.q ||
+      (filters.city && filters.city !== "all") ||
+      filters.category !== "all" ||
+      filters.when !== "all" ||
+      filters.price !== "any",
+  );
+
+  const buildPageHref = (page: number) => {
+    const query = new URLSearchParams();
+    if (filters.q) query.set("q", filters.q);
+    if (filters.city && filters.city !== "all") query.set("city", filters.city);
+    if (filters.category !== "all") query.set("category", filters.category);
+    if (filters.when !== "all") query.set("when", filters.when);
+    if (filters.dateFrom) query.set("dateFrom", filters.dateFrom);
+    if (filters.dateTo) query.set("dateTo", filters.dateTo);
+    if (filters.price !== "any") query.set("price", filters.price);
+    if (filters.sort !== "relevance") query.set("sort", filters.sort);
+    query.set("page", String(page));
+    return `/eventos?${query.toString()}`;
+  };
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <header className="space-y-2">
-        <p className="text-xs uppercase tracking-[0.16em] muted">Agenda</p>
-        <h1 className="font-display text-6xl leading-[0.9]">Eventos disponíveis</h1>
+        <p className="label">Agenda</p>
+        <h1 className="font-[var(--font-sora)] text-3xl font-bold text-slate-900 md:text-4xl">
+          Eventos disponíveis
+        </h1>
+        <p className="text-sm muted">
+          Resultados encontrados: <strong>{totalEvents}</strong>
+        </p>
       </header>
 
-      <form className="surface grid gap-4 p-5 md:grid-cols-2 xl:grid-cols-5" action="/eventos">
-        <label className="space-y-2">
-          <span className="text-xs uppercase tracking-[0.14em] muted">Cidade</span>
-          <select name="city" defaultValue={filters.city ?? "all"} className="form-field">
-            <option value="all">Todas</option>
-            {cityOptions.map(({ city }) => (
-              <option key={city} value={city}>
-                {city}
-              </option>
-            ))}
-          </select>
-        </label>
+      <div className="grid items-start gap-5 lg:grid-cols-[280px_1fr]">
+        <EventsFilters
+          value={{
+            q: filters.q,
+            city: filters.city,
+            category: filters.category,
+            when: filters.when,
+            dateFrom: filters.dateFrom,
+            dateTo: filters.dateTo,
+            price: filters.price,
+            sort: filters.sort,
+          }}
+        />
 
-        <label className="space-y-2">
-          <span className="text-xs uppercase tracking-[0.14em] muted">Categoria</span>
-          <select name="category" defaultValue={filters.category} className="form-field">
-            <option value="all">Todas</option>
-            <option value="SHOW">Show</option>
-            <option value="FESTIVAL">Festival</option>
-          </select>
-        </label>
-
-        <label className="space-y-2">
-          <span className="text-xs uppercase tracking-[0.14em] muted">Período</span>
-          <select name="period" defaultValue={filters.period} className="form-field">
-            {periodOptions.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        <label className="space-y-2">
-          <span className="text-xs uppercase tracking-[0.14em] muted">Ordenar por</span>
-          <select name="sort" defaultValue={filters.sort} className="form-field">
-            {sortOptions.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        <div className="flex items-end gap-3">
-          <button type="submit" className="btn-primary w-full">
-            Aplicar filtros
-          </button>
-        </div>
-      </form>
-
-      {events.length === 0 ? (
-        <div className="surface p-8 text-sm muted">
-          Nenhum evento encontrado com os filtros atuais. Tente ampliar o período ou remover a cidade.
-        </div>
-      ) : (
-        <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
-          {events.map((event) => (
-            <EventCard key={event.id} event={event} />
-          ))}
-        </div>
-      )}
+        <section className="space-y-4">
+          {events.length === 0 ? (
+            <div className="surface space-y-3 p-6">
+              <h2 className="text-lg font-semibold">Nenhum evento encontrado</h2>
+              <p className="text-sm muted">Tente mudar cidade, data ou faixa de preço para ampliar sua busca.</p>
+              {hasActiveFilters ? (
+                <Link
+                  href="/eventos"
+                  className="inline-flex rounded-full border border-[var(--color-border-strong)] px-4 py-2 text-sm font-semibold hover:border-[var(--color-accent)] hover:text-[var(--color-accent)]"
+                >
+                  Limpar filtros
+                </Link>
+              ) : null}
+            </div>
+          ) : (
+            <>
+              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                {events.map((event) => (
+                  <EventCard key={event.id} event={event} />
+                ))}
+              </div>
+              <Pagination currentPage={filters.page} totalPages={totalPages} buildHref={buildPageHref} />
+            </>
+          )}
+        </section>
+      </div>
     </div>
   );
 }

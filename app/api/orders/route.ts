@@ -6,7 +6,6 @@ import { logServerError } from "@/lib/logger";
 export async function GET(request: NextRequest) {
   try {
     const user = await getUserFromRequest(request);
-
     if (!user) {
       return NextResponse.json({ message: "Não autenticado." }, { status: 401 });
     }
@@ -23,9 +22,6 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ orders });
   } catch (error) {
     logServerError("orders-get", error);
-    return NextResponse.json(
-      { message: "Não foi possível buscar seus pedidos." },
-      { status: 500 },
-    );
+    return NextResponse.json({ message: "Não foi possível buscar seus pedidos." }, { status: 500 });
   }
 }

@@ -2,6 +2,7 @@
 
 import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
+import { CATEGORY_OPTIONS } from "@/lib/marketplace";
 
 const initialState = {
   title: "",
@@ -155,8 +156,11 @@ export function CreateEventForm() {
             value={form.category}
             onChange={(event) => setForm((current) => ({ ...current, category: event.target.value }))}
           >
-            <option value="SHOW">Show</option>
-            <option value="FESTIVAL">Festival</option>
+            {CATEGORY_OPTIONS.map((category) => (
+              <option key={category.value} value={category.value}>
+                {category.label}
+              </option>
+            ))}
           </select>
         </label>
 

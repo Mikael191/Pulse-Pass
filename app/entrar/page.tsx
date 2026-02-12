@@ -11,9 +11,8 @@ export const metadata: Metadata = {
 
 export default async function SignInPage() {
   const user = await getCurrentUser();
-
   if (user) {
-    redirect("/painel");
+    redirect("/meus-ingressos");
   }
 
   return (
@@ -23,11 +22,16 @@ export default async function SignInPage() {
       </section>
 
       <aside className="surface p-6 md:p-8">
-        <h2 className="font-display text-5xl leading-[0.9]">Primeira vez por aqui?</h2>
+        <h2 className="font-[var(--font-sora)] text-2xl font-bold text-slate-900 md:text-3xl">
+          Primeira vez por aqui?
+        </h2>
         <p className="mt-3 text-sm leading-relaxed muted">
-          Crie sua conta para salvar pedidos, baixar comprovantes e receber lembretes de horário no e-mail.
+          Crie sua conta para salvar pedidos, baixar comprovantes e reenviar os ingressos quando precisar.
         </p>
-        <Link href="/criar-conta" className="btn-primary mt-6">
+        <Link
+          href="/criar-conta"
+          className="mt-6 inline-flex rounded-full bg-[var(--color-accent)] px-4 py-2 text-sm font-semibold text-white hover:bg-[var(--color-accent-strong)]"
+        >
           Criar minha conta
         </Link>
       </aside>

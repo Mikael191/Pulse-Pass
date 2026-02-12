@@ -6,7 +6,6 @@ import { logServerError } from "@/lib/logger";
 export async function GET(request: NextRequest) {
   try {
     const user = await getUserFromRequest(request);
-
     if (!user) {
       return NextResponse.json({ message: "Não autenticado." }, { status: 401 });
     }

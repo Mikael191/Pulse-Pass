@@ -1,56 +1,68 @@
 import Link from "next/link";
-import type { Event } from "@prisma/client";
-import { formatDateShort, formatMoney } from "@/lib/formatters";
+import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
+import { Button } from "@/components/ui/button";
+import { CITY_OPTIONS } from "@/lib/marketplace";
 
-type HomeHeroProps = {
-  featuredEvents: Event[];
-};
-
-export function HomeHero({ featuredEvents }: HomeHeroProps) {
-  const highlight = featuredEvents[0];
-
+export function HomeHero() {
   return (
-    <section className="surface relative overflow-hidden p-6 md:p-9">
-      <div className="pointer-events-none absolute inset-0">
-        <div className="absolute -left-16 top-6 h-52 w-52 rounded-full bg-cyan-300/20 blur-3xl" />
-        <div className="absolute -right-16 bottom-2 h-64 w-64 rounded-full bg-orange-400/20 blur-3xl" />
+    <section className="surface overflow-hidden bg-gradient-to-r from-white to-blue-50 p-6 md:p-8">
+      <div className="grid gap-8 md:grid-cols-[1fr_auto] md:items-center">
+        <div className="space-y-4">
+          <p className="label">PulsePass</p>
+          <h1 className="font-[var(--font-sora)] text-4xl font-bold leading-tight text-slate-900 md:text-5xl">
+            Encontre eventos perto de você
+          </h1>
+          <p className="max-w-2xl text-base text-[var(--color-text-muted)]">
+            Compre online, receba o ingresso com QR Code e acompanhe tudo em Meus ingressos.
+          </p>
+        </div>
+        <div className="hidden rounded-full bg-blue-600 px-4 py-2 text-sm font-semibold text-white md:block">
+          Atualizado todos os dias
+        </div>
       </div>
 
-      <div className="relative grid gap-8 lg:grid-cols-[1.2fr_0.8fr]">
-        <div className="space-y-6">
-          <span className="pill">PulsePass • Agenda oficial</span>
-          <div className="space-y-3">
-            <h1 className="font-display text-7xl leading-[0.88] md:text-8xl">
-              Ingressos com informação clara, do jeito que deveria ser.
-            </h1>
-            <p className="max-w-2xl text-base leading-relaxed text-[var(--text-muted)] md:text-lg">
-              Confira lotes, política de reembolso e detalhes reais de cada evento antes de comprar.
-              Sem texto inflado, sem promessa vaga.
-            </p>
-          </div>
+      <form
+        action="/eventos"
+        className="mt-6 grid gap-2 rounded-2xl border border-[var(--color-border)] bg-white p-3 md:grid-cols-[1fr_220px_auto]"
+      >
+        <Input name="q" placeholder="Busque por evento, artista ou local" aria-label="Buscar eventos" />
+        <Select name="city" defaultValue="all" aria-label="Filtrar por cidade">
+          <option value="all">Todas as cidades</option>
+          {CITY_OPTIONS.map((city) => (
+            <option key={city} value={city}>
+              {city}
+            </option>
+          ))}
+        </Select>
+        <Button type="submit">Ver agenda</Button>
+      </form>
 
-          <div className="flex flex-wrap gap-3">
-            <Link href="/eventos" className="btn-primary">
-              Ver agenda
-            </Link>
-            <Link href="/criar-conta" className="btn-secondary">
-              Criar conta
-            </Link>
-          </div>
-        </div>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <Link
+          href="/eventos"
+          className="inline-flex rounded-full border border-[var(--color-border-strong)] px-4 py-2 text-sm font-semibold hover:border-[var(--color-accent)] hover:text-[var(--color-accent)]"
+        >
+          Ver agenda
+        </Link>
+        <Link
+          href="/criar-conta"
+          className="inline-flex rounded-full bg-[var(--color-accent)] px-4 py-2 text-sm font-semibold text-white hover:bg-[var(--color-accent-strong)]"
+        >
+          Criar conta
+        </Link>
+      </div>
 
-        {highlight ? (
-          <aside className="panel self-end p-5">
-            <p className="text-xs uppercase tracking-[0.16em] muted">Destaque da semana</p>
-            <h2 className="mt-2 text-2xl font-semibold">{highlight.title}</h2>
-            <p className="mt-1 text-sm muted">{highlight.city} • {highlight.venue}</p>
-            <p className="text-sm muted">{formatDateShort(highlight.eventDate)}</p>
-            <p className="mt-3 text-lg font-semibold text-orange-300">{formatMoney(highlight.priceCents)}</p>
-            <Link href={`/eventos/${highlight.slug}`} className="btn-secondary mt-4 w-full">
-              Ver evento
-            </Link>
-          </aside>
-        ) : null}
+      <div className="mt-4 flex flex-wrap gap-2 text-sm">
+        <Link href="/eventos?when=today" className="rounded-full bg-white px-3 py-1.5 text-slate-700 shadow-[var(--shadow-sm)]">
+          Eventos hoje
+        </Link>
+        <Link href="/eventos?when=weekend" className="rounded-full bg-white px-3 py-1.5 text-slate-700 shadow-[var(--shadow-sm)]">
+          Fim de semana
+        </Link>
+        <Link href="/eventos?price=free" className="rounded-full bg-white px-3 py-1.5 text-slate-700 shadow-[var(--shadow-sm)]">
+          Eventos grátis
+        </Link>
       </div>
     </section>
   );

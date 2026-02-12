@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-const links = [
+const footerLinks = [
   { href: "/termos", label: "Termos" },
   { href: "/privacidade", label: "Privacidade" },
   { href: "/reembolso", label: "Reembolso" },
@@ -10,23 +10,25 @@ const links = [
 
 export function SiteFooter() {
   return (
-    <footer className="mt-10 border-t border-[var(--border)] bg-[rgba(5,7,14,0.92)]">
-      <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-10 md:flex-row md:items-start md:justify-between md:px-8">
-        <div className="space-y-2">
-          <p className="font-display text-3xl leading-none">PulsePass</p>
-          <p className="max-w-md text-sm muted">
-            Venda oficial de ingressos com confirmação imediata e suporte por e-mail em até 1 dia útil.
+    <footer className="mt-12 border-t border-[var(--color-border)] bg-white">
+      <div className="mx-auto grid w-full max-w-[1240px] gap-8 px-4 py-10 md:grid-cols-[1.2fr_0.8fr] md:px-6">
+        <section className="space-y-3">
+          <p className="font-[var(--font-sora)] text-xl font-bold text-[var(--color-accent)]">PulsePass</p>
+          <p className="max-w-xl text-sm muted">
+            Atendimento por e-mail em até 1 dia útil. Em dias de evento, pedidos com problema de
+            check-in recebem prioridade até o início da atração.
           </p>
-        </div>
+          <p className="text-sm muted">suporte@pulsepass.com.br • Segunda a sexta, 9h às 18h</p>
+        </section>
 
-        <nav aria-label="Links institucionais" className="flex flex-wrap gap-3 text-sm">
-          {links.map((link) => (
+        <nav className="grid grid-cols-2 gap-2 sm:grid-cols-3" aria-label="Links institucionais">
+          {footerLinks.map((item) => (
             <Link
-              key={link.href}
-              href={link.href}
-              className="rounded-full border border-[var(--border)] px-3 py-1.5 transition hover:border-cyan-200"
+              key={item.href}
+              href={item.href}
+              className="rounded-xl border border-[var(--color-border)] px-3 py-2 text-sm hover:border-[var(--color-accent)]"
             >
-              {link.label}
+              {item.label}
             </Link>
           ))}
         </nav>

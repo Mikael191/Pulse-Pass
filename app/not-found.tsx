@@ -3,12 +3,17 @@ import Link from "next/link";
 export default function NotFoundPage() {
   return (
     <div className="surface p-10 text-center">
-      <p className="text-xs uppercase tracking-[0.16em] muted">404</p>
-      <h1 className="font-display text-6xl leading-[0.9]">Página não encontrada</h1>
+      <p className="label">404</p>
+      <h1 className="font-[var(--font-sora)] text-3xl font-bold text-slate-900 md:text-4xl">
+        Página não encontrada
+      </h1>
       <p className="mt-3 text-sm muted">
-        O link pode ter expirado ou o conteúdo foi removido da agenda.
+        Este link pode ter expirado ou o conteúdo foi removido da agenda.
       </p>
-      <Link href="/eventos" className="btn-primary mt-6">
+      <Link
+        href="/eventos"
+        className="mt-6 inline-flex rounded-full bg-[var(--color-accent)] px-4 py-2 text-sm font-semibold text-white hover:bg-[var(--color-accent-strong)]"
+      >
         Voltar para eventos
       </Link>
     </div>

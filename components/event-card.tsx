@@ -1,7 +1,9 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { Event } from "@prisma/client";
-import { formatDateShort, formatMoney, formatNumber } from "@/lib/formatters";
+import { Badge } from "@/components/ui/badge";
+import { CATEGORY_LABELS } from "@/lib/marketplace";
+import { formatDateShort, formatHour, formatMoney, formatNumber } from "@/lib/formatters";
 
 type EventCardProps = {
   event: Event;
@@ -11,54 +13,47 @@ export function EventCard({ event }: EventCardProps) {
   const availableTickets = Math.max(event.totalTickets - event.ticketsSold, 0);
 
   return (
-    <article className="surface overflow-hidden transition-transform duration-200 hover:-translate-y-0.5">
-      <div className="relative h-48 w-full">
+    <article className="surface overflow-hidden transition hover:shadow-[var(--shadow-md)]">
+      <div className="relative h-44 w-full">
         <Image
           src={event.bannerUrl}
           alt={`Capa do evento ${event.title}`}
           fill
-          sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+          sizes="(max-width: 768px) 100vw, (max-width: 1240px) 50vw, 33vw"
           className="object-cover"
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 to-transparent" />
-        <span className="absolute left-4 top-4 rounded-full border border-cyan-200/50 bg-slate-950/70 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-cyan-100">
-          {event.category === "SHOW" ? "Show" : "Festival"}
-        </span>
       </div>
 
-      <div className="space-y-4 p-5">
-        <div>
-          <h3 className="text-xl font-semibold leading-tight text-[var(--text)]">{event.title}</h3>
-          <p className="mt-1 text-sm muted">{event.summary}</p>
+      <div className="space-y-3 p-4">
+        <div className="flex items-start justify-between gap-3">
+          <Badge tone="blue">{CATEGORY_LABELS[event.category]}</Badge>
+          <span className="text-xs muted">
+            {formatDateShort(event.eventDate)} • {formatHour(event.eventDate)}
+          </span>
         </div>
 
-        <dl className="space-y-1 text-sm">
-          <div className="flex justify-between gap-3">
-            <dt className="muted">Data</dt>
-            <dd>{formatDateShort(event.eventDate)}</dd>
-          </div>
-          <div className="flex justify-between gap-3">
-            <dt className="muted">Local</dt>
-            <dd className="text-right">
-              {event.city} • {event.venue}
-            </dd>
-          </div>
-          <div className="flex justify-between gap-3">
-            <dt className="muted">Preço</dt>
-            <dd className="font-semibold text-orange-300">{formatMoney(event.priceCents)}</dd>
-          </div>
-          <div className="flex justify-between gap-3">
-            <dt className="muted">Disponibilidade</dt>
-            <dd className="text-right text-sm">
-              {availableTickets > 0
-                ? `${formatNumber(availableTickets)} disponíveis neste lote`
-                : "Lote esgotado"}
-            </dd>
-          </div>
-        </dl>
+        <div>
+          <h3 className="line-clamp-2 text-lg font-semibold">{event.title}</h3>
+          <p className="mt-1 line-clamp-2 text-sm muted">{event.summary}</p>
+        </div>
 
-        <Link href={`/eventos/${event.slug}`} className="btn-secondary w-full">
-          Ver detalhes
+        <div className="space-y-1 text-sm">
+          <p className="muted">
+            {event.venue} • {event.city}
+          </p>
+          <p className="font-semibold text-[var(--color-accent)]">A partir de {formatMoney(event.priceCents)}</p>
+          <p className="text-xs muted">
+            {availableTickets > 0
+              ? `${formatNumber(availableTickets)} restantes neste lote`
+              : "Lote esgotado"}
+          </p>
+        </div>
+
+        <Link
+          href={`/eventos/${event.slug}`}
+          className="inline-flex w-full items-center justify-center rounded-xl border border-[var(--color-border-strong)] px-3 py-2 text-sm font-semibold hover:border-[var(--color-accent)] hover:text-[var(--color-accent)]"
+        >
+          Ver evento
         </Link>
       </div>
     </article>

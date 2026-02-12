@@ -1,5 +1,6 @@
 import type { PrismaClient } from "@prisma/client";
 import { createTicketCode } from "@/lib/tickets";
+import { buildEventTicketTiers } from "@/lib/marketplace";
 import type { CheckoutInput } from "@/lib/validators";
 
 type CheckoutResult =
@@ -9,19 +10,44 @@ type CheckoutResult =
     }
   | {
       ok: false;
-      reason: "EVENT_NOT_FOUND" | "EVENT_CLOSED" | "NOT_ENOUGH_TICKETS" | "INVALID_ITEMS";
+      reason:
+        | "EVENT_NOT_FOUND"
+        | "EVENT_CLOSED"
+        | "NOT_ENOUGH_TICKETS"
+        | "INVALID_ITEMS"
+        | "INVALID_TIER";
       message: string;
     };
 
+type NormalizedItem = {
+  eventId: string;
+  tierId: string;
+  quantity: number;
+};
+
 function normalizeItems(items: CheckoutInput["items"]) {
-  const grouped = new Map<string, number>();
+  const grouped = new Map<string, NormalizedItem>();
 
   for (const item of items) {
-    const current = grouped.get(item.eventId) ?? 0;
-    grouped.set(item.eventId, current + item.quantity);
+    const key = `${item.eventId}:${item.tierId}`;
+    const current = grouped.get(key);
+
+    if (!current) {
+      grouped.set(key, {
+        eventId: item.eventId,
+        tierId: item.tierId,
+        quantity: item.quantity,
+      });
+      continue;
+    }
+
+    grouped.set(key, {
+      ...current,
+      quantity: current.quantity + item.quantity,
+    });
   }
 
-  return Array.from(grouped.entries()).map(([eventId, quantity]) => ({ eventId, quantity }));
+  return Array.from(grouped.values());
 }
 
 export async function createOrderFromCheckout(
@@ -42,20 +68,21 @@ export async function createOrderFromCheckout(
 
   try {
     const order = await prisma.$transaction(async (tx) => {
+      const uniqueEventIds = Array.from(new Set(normalizedItems.map((item) => item.eventId)));
       const events = await tx.event.findMany({
-        where: { id: { in: normalizedItems.map((item) => item.eventId) } },
+        where: { id: { in: uniqueEventIds } },
       });
 
-      if (events.length !== normalizedItems.length) {
+      if (events.length !== uniqueEventIds.length) {
         throw new Error("EVENT_NOT_FOUND");
       }
 
       const now = new Date();
       const eventMap = new Map(events.map((event) => [event.id, event]));
+      const quantityByEvent = new Map<string, number>();
 
       for (const item of normalizedItems) {
         const event = eventMap.get(item.eventId);
-
         if (!event) {
           throw new Error("EVENT_NOT_FOUND");
         }
@@ -64,23 +91,45 @@ export async function createOrderFromCheckout(
           throw new Error("EVENT_CLOSED");
         }
 
-        if (event.totalTickets - event.ticketsSold < item.quantity) {
+        const tiers = buildEventTicketTiers(event);
+        const tier = tiers.find((entry) => entry.id === item.tierId);
+
+        if (!tier) {
+          throw new Error("INVALID_TIER");
+        }
+
+        if (item.quantity > tier.maxPerOrder || item.quantity > tier.available) {
+          throw new Error("NOT_ENOUGH_TICKETS");
+        }
+
+        const currentTotal = quantityByEvent.get(item.eventId) ?? 0;
+        quantityByEvent.set(item.eventId, currentTotal + item.quantity);
+      }
+
+      for (const [eventId, quantity] of quantityByEvent.entries()) {
+        const event = eventMap.get(eventId);
+
+        if (!event) {
+          throw new Error("EVENT_NOT_FOUND");
+        }
+
+        if (event.totalTickets - event.ticketsSold < quantity) {
           throw new Error("NOT_ENOUGH_TICKETS");
         }
       }
 
-      for (const item of normalizedItems) {
-        const event = eventMap.get(item.eventId)!;
+      for (const [eventId, quantity] of quantityByEvent.entries()) {
+        const event = eventMap.get(eventId)!;
         const updated = await tx.event.updateMany({
           where: {
-            id: event.id,
+            id: eventId,
             ticketsSold: {
-              lte: event.totalTickets - item.quantity,
+              lte: event.totalTickets - quantity,
             },
           },
           data: {
             ticketsSold: {
-              increment: item.quantity,
+              increment: quantity,
             },
           },
         });
@@ -92,20 +141,25 @@ export async function createOrderFromCheckout(
 
       const orderItemsData = normalizedItems.map((item) => {
         const event = eventMap.get(item.eventId)!;
+        const tier = buildEventTicketTiers(event).find((entry) => entry.id === item.tierId)!;
+
         return {
           eventId: event.id,
           eventTitle: event.title,
           eventCity: event.city,
           eventVenue: event.venue,
           eventDate: event.eventDate,
+          tierId: tier.id,
+          tierType: tier.type,
+          lotLabel: tier.lot,
           quantity: item.quantity,
-          unitPriceCents: event.priceCents,
-          subtotalCents: event.priceCents * item.quantity,
+          unitPriceCents: tier.priceCents,
+          subtotalCents: tier.priceCents * item.quantity,
         };
       });
 
       const subtotalCents = orderItemsData.reduce((acc, item) => acc + item.subtotalCents, 0);
-      const serviceFeeCents = Math.round(subtotalCents * 0.08);
+      const serviceFeeCents = subtotalCents > 0 ? Math.round(subtotalCents * 0.08) : 0;
 
       const createdOrder = await tx.order.create({
         data: {
@@ -145,6 +199,7 @@ export async function createOrderFromCheckout(
                 ticketCode: code,
                 orderId: createdOrder.id,
                 eventId: event.id,
+                tierId: item.tierId,
               }),
             },
           });
@@ -173,6 +228,14 @@ export async function createOrderFromCheckout(
           ok: false,
           reason: "EVENT_CLOSED",
           message: "Um dos eventos já encerrou as vendas.",
+        };
+      }
+
+      if (error.message === "INVALID_TIER") {
+        return {
+          ok: false,
+          reason: "INVALID_TIER",
+          message: "Um dos tipos de ingresso não está mais disponível.",
         };
       }
 

@@ -17,7 +17,6 @@ function toIcsDate(date: Date) {
 export async function GET(request: NextRequest, { params }: Params) {
   try {
     const user = await getUserFromRequest(request);
-
     if (!user) {
       return NextResponse.json({ message: "Não autenticado." }, { status: 401 });
     }
@@ -39,9 +38,7 @@ export async function GET(request: NextRequest, { params }: Params) {
       return NextResponse.json({ message: "Pedido não encontrado." }, { status: 404 });
     }
 
-    const selectedItem = itemId
-      ? order.items.find((item) => item.id === itemId)
-      : order.items[0];
+    const selectedItem = itemId ? order.items.find((item) => item.id === itemId) : order.items[0];
 
     if (!selectedItem) {
       return NextResponse.json({ message: "Evento não encontrado no pedido." }, { status: 404 });
@@ -61,7 +58,7 @@ export async function GET(request: NextRequest, { params }: Params) {
       `DTEND:${toIcsDate(end)}`,
       `SUMMARY:${selectedItem.eventTitle}`,
       `LOCATION:${selectedItem.eventVenue}, ${selectedItem.eventCity}`,
-      `DESCRIPTION:Ingresso PulsePass - Pedido ${order.id}`,
+      `DESCRIPTION:Ingresso PulsePass - Pedido ${order.id} - ${selectedItem.tierType}`,
       "END:VEVENT",
       "END:VCALENDAR",
     ];

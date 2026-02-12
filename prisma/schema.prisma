@@ -15,6 +15,10 @@ enum Role {
 enum EventCategory {
   SHOW
   FESTIVAL
+  THEATER
+  COURSE
+  CONFERENCE
+  KIDS
 }
 
 enum OrderStatus {
@@ -108,6 +112,9 @@ model OrderItem {
   eventCity      String
   eventVenue     String
   eventDate      DateTime
+  tierId         String   @default("standard")
+  tierType       String   @default("Ingresso")
+  lotLabel       String   @default("Lote atual")
   quantity       Int
   unitPriceCents Int
   subtotalCents  Int

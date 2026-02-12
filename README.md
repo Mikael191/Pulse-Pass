@@ -1,28 +1,25 @@
 # PulsePass
 
-Aplicação full-stack de venda de ingressos com Next.js + Prisma.
+Marketplace de ingressos com Next.js + Prisma + PostgreSQL.
 
 ## Stack
 - Next.js 16 (App Router)
 - React 19 + TypeScript
-- Tailwind CSS 4
 - Prisma ORM
-- PostgreSQL
+- PostgreSQL (Neon ou equivalente)
 - Autenticação via JWT em cookie HTTP-only
 
-## Fluxo do produto
-- Home com destaque, seção “Como funciona” e próximos eventos
-- Agenda `/eventos` com filtros de cidade, categoria, período e ordenação
-- Página de evento com informações completas e botão “Adicionar ao carrinho”
+## Funcionalidades
+- Home com busca, coleções e eventos em tendência
+- Listagem `/eventos` com filtros por cidade, categoria, data, preço e ordenação
+- Página de evento com lotes/tipos de ingresso e adição ao carrinho
 - Carrinho `/carrinho`
-- Checkout em 2 etapas `/checkout` (dados do comprador + revisão/pagamento simulado)
-- Pedido `/pedido/[id]` com:
-  - ingressos por item
-  - QR Code por ingresso
-  - “Adicionar ao calendário” (arquivo `.ics`)
-  - “Baixar PDF” do comprovante
+- Checkout `/checkout` em 2 etapas (dados + revisão/pagamento simulado)
+- Pedido `/pedido/[id]` com QR Code por ingresso, calendário `.ics` e PDF
+- Área `/meus-ingressos` com filtros de próximos/passados
+- Páginas legais: `/termos`, `/privacidade`, `/reembolso`, `/suporte`, `/sobre`
 
-## Estrutura de pastas (resumo)
+## Estrutura de pastas
 ```txt
 app/
   admin/
@@ -36,7 +33,7 @@ app/
   criar-conta/
   entrar/
   eventos/
-  painel/
+  meus-ingressos/
   pedido/[id]/
   privacidade/
   reembolso/
@@ -46,8 +43,10 @@ app/
 components/
   cart/
   checkout/
+  events/
   forms/
   providers/
+  ui/
 lib/
 prisma/
   migrations/
@@ -56,7 +55,7 @@ prisma/
 ```
 
 ## Variáveis de ambiente
-Crie um `.env` com:
+Crie um `.env`:
 
 ```env
 DATABASE_URL="postgresql://USER:PASSWORD@HOST:5432/ingress?schema=public"
@@ -77,22 +76,17 @@ Gerar Prisma Client:
 npm run db:generate
 ```
 
-Aplicar migrations:
+Sincronizar schema no banco (sem reset):
 ```bash
-npm run db:migrate -- --name init
+npm run db:push
 ```
 
-Aplicar migrations em produção:
-```bash
-npm run db:deploy
-```
-
-Popular dados iniciais (admin + eventos):
+Rodar seed (admin + eventos):
 ```bash
 npm run db:seed
 ```
 
-Rodar local:
+Rodar em desenvolvimento:
 ```bash
 npm run dev
 ```
@@ -102,35 +96,38 @@ Build de produção:
 npm run build
 ```
 
-## Usuário admin inicial
-- E-mail: valor de `ADMIN_EMAIL`
-- Senha: valor de `ADMIN_PASSWORD`
+## Migrações
+Se seu banco já está com drift (schema aplicado sem histórico completo de migrations), use `db:push`.
 
-## Segurança implementada
-- Senha com hash forte (`bcryptjs`)
-- Cookie de sessão HTTP-only
-- Rate limit simples em rotas de login/cadastro/checkout
-- Mensagens de erro sem exposição de dados sensíveis
+Se estiver começando do zero com histórico de migrations:
+```bash
+npm run db:migrate -- --name init
+```
 
-## Pagamento
-Checkout usa gateway **simulado** com arquitetura pronta para troca por Stripe (`lib/payments.ts`).
-
-## Deploy na Vercel (checklist)
-1. Subir o projeto no GitHub.
-2. Importar o repositório na Vercel.
-3. Configurar variáveis de ambiente:
-   - `DATABASE_URL`
-   - `JWT_SECRET`
-   - `ADMIN_EMAIL`
-   - `ADMIN_PASSWORD`
-   - `NEXT_PUBLIC_APP_URL` (URL final do projeto)
-4. Executar migration no banco de produção:
+Em produção com histórico limpo:
 ```bash
 npm run db:deploy
 ```
-5. Rodar seed no banco de produção:
+
+## Deploy na Vercel (sem Docker)
+1. Suba o repositório no GitHub.
+2. Importe o projeto na Vercel.
+3. Configure as variáveis de ambiente (`DATABASE_URL`, `JWT_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `NEXT_PUBLIC_APP_URL`).
+4. Sincronize o schema no banco:
+```bash
+npm run db:push
+```
+5. Popule dados iniciais:
 ```bash
 npm run db:seed
 ```
+6. Faça um novo deploy.
 
-Não é necessário Docker.
+## Segurança básica implementada
+- Hash de senha com `bcryptjs`
+- Sessão em cookie HTTP-only
+- Rate limit em login, cadastro e checkout
+- Logs de erro sem exposição de dados sensíveis
+
+## Observação sobre pagamento
+O checkout usa gateway simulado (`lib/payments.ts`) com arquitetura separada para futura integração real (ex.: Stripe).

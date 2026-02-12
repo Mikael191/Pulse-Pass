@@ -11,15 +11,15 @@ import {
 } from "react";
 import { cartSubtotal, type CartItem } from "@/lib/cart";
 
-const CART_STORAGE_KEY = "pulsepass-cart-v1";
+const CART_STORAGE_KEY = "pulsepass-cart-v2";
 
 type CartContextValue = {
   items: CartItem[];
   totalItems: number;
   subtotalCents: number;
   addItem: (item: CartItem) => void;
-  updateQuantity: (eventId: string, quantity: number) => void;
-  removeItem: (eventId: string) => void;
+  updateQuantity: (itemId: string, quantity: number) => void;
+  removeItem: (itemId: string) => void;
   clearCart: () => void;
   isHydrated: boolean;
 };
@@ -69,37 +69,35 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const addItem = useCallback((item: CartItem) => {
     setItems((current) => {
-      const existing = current.find((entry) => entry.eventId === item.eventId);
+      const existing = current.find((entry) => entry.id === item.id);
 
       if (!existing) {
         return [...current, item];
       }
 
       return current.map((entry) =>
-        entry.eventId === item.eventId
-          ? { ...entry, quantity: Math.min(entry.quantity + item.quantity, 8) }
+        entry.id === item.id
+          ? { ...entry, quantity: Math.min(entry.quantity + item.quantity, item.maxPerOrder) }
           : entry,
       );
     });
   }, []);
 
-  const updateQuantity = useCallback((eventId: string, quantity: number) => {
+  const updateQuantity = useCallback((itemId: string, quantity: number) => {
     setItems((current) =>
-      current
-        .map((item) =>
-          item.eventId === eventId
-            ? {
-                ...item,
-                quantity: Math.min(Math.max(quantity, 1), 8),
-              }
-            : item,
-        )
-        .filter((item) => item.quantity > 0),
+      current.map((item) =>
+        item.id === itemId
+          ? {
+              ...item,
+              quantity: Math.min(Math.max(quantity, 1), item.maxPerOrder),
+            }
+          : item,
+      ),
     );
   }, []);
 
-  const removeItem = useCallback((eventId: string) => {
-    setItems((current) => current.filter((item) => item.eventId !== eventId));
+  const removeItem = useCallback((itemId: string) => {
+    setItems((current) => current.filter((item) => item.id !== itemId));
   }, []);
 
   const clearCart = useCallback(() => {

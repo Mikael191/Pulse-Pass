@@ -1,4 +1,5 @@
 export type CartItem = {
+  id: string;
   eventId: string;
   slug: string;
   title: string;
@@ -7,9 +8,12 @@ export type CartItem = {
   state: string;
   eventDateIso: string;
   bannerUrl: string;
+  tierId: string;
+  tierType: string;
+  lotLabel: string;
   unitPriceCents: number;
   quantity: number;
-  lotLabel: string;
+  maxPerOrder: number;
 };
 
 export function cartSubtotal(items: CartItem[]) {

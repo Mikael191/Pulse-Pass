@@ -9,9 +9,10 @@ type Params = {
 export async function GET(_request: Request, { params }: Params) {
   try {
     const { slug } = await params;
+    const decodedSlug = decodeURIComponent(slug).trim().toLowerCase();
 
     const event = await prisma.event.findUnique({
-      where: { slug },
+      where: { slug: decodedSlug },
     });
 
     if (!event) {

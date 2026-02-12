@@ -12,7 +12,6 @@ type Params = {
 export async function GET(request: NextRequest, { params }: Params) {
   try {
     const user = await getUserFromRequest(request);
-
     if (!user) {
       return NextResponse.json({ message: "Não autenticado." }, { status: 401 });
     }
@@ -45,7 +44,10 @@ export async function GET(request: NextRequest, { params }: Params) {
     let y = 800;
     const left = 50;
 
-    const write = (text: string, opts?: { size?: number; bold?: boolean; color?: [number, number, number] }) => {
+    const write = (
+      text: string,
+      opts?: { size?: number; bold?: boolean; color?: [number, number, number] },
+    ) => {
       if (y < 80) {
         page = pdf.addPage([595.28, 841.89]);
         y = 800;
@@ -80,6 +82,7 @@ export async function GET(request: NextRequest, { params }: Params) {
       write(`${item.eventTitle} - ${item.eventCity}`, { bold: true });
       write(`Local: ${item.eventVenue}`);
       write(`Data: ${formatDateTime(item.eventDate)}`);
+      write(`Tipo: ${item.tierType} (${item.lotLabel})`);
       write(`Quantidade: ${item.quantity}`);
 
       for (const ticket of item.tickets) {

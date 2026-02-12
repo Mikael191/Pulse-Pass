@@ -6,14 +6,13 @@ import { RegisterForm } from "@/components/forms/register-form";
 
 export const metadata: Metadata = {
   title: "Criar conta",
-  description: "Cadastre-se para comprar ingressos, acompanhar pedidos e acessar QR Codes.",
+  description: "Cadastre-se para comprar ingressos e acessar seus QR Codes.",
 };
 
 export default async function RegisterPage() {
   const user = await getCurrentUser();
-
   if (user) {
-    redirect("/painel");
+    redirect("/meus-ingressos");
   }
 
   return (
@@ -23,11 +22,16 @@ export default async function RegisterPage() {
       </section>
 
       <aside className="surface p-6 md:p-8">
-        <h2 className="font-display text-5xl leading-[0.9]">Já tem cadastro?</h2>
+        <h2 className="font-[var(--font-sora)] text-2xl font-bold text-slate-900 md:text-3xl">
+          Já tem cadastro?
+        </h2>
         <p className="mt-3 text-sm leading-relaxed muted">
           Entre com seu e-mail para revisar pedidos antigos e baixar novamente seus ingressos.
         </p>
-        <Link href="/entrar" className="btn-secondary mt-6">
+        <Link
+          href="/entrar"
+          className="mt-6 inline-flex rounded-full border border-[var(--color-border-strong)] px-4 py-2 text-sm font-semibold hover:border-[var(--color-accent)] hover:text-[var(--color-accent)]"
+        >
           Ir para login
         </Link>
       </aside>

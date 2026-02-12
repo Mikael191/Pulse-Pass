@@ -1,19 +1,19 @@
 import type { Metadata } from "next";
-import { Bebas_Neue, Manrope } from "next/font/google";
+import { Manrope, Sora } from "next/font/google";
 import "./globals.css";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { CartProvider } from "@/components/providers/cart-provider";
+import { ToastProvider } from "@/components/ui/toast";
 
 const manrope = Manrope({
   variable: "--font-manrope",
   subsets: ["latin"],
 });
 
-const bebasNeue = Bebas_Neue({
-  variable: "--font-bebas-neue",
+const sora = Sora({
+  variable: "--font-sora",
   subsets: ["latin"],
-  weight: "400",
 });
 
 export const metadata: Metadata = {
@@ -21,12 +21,10 @@ export const metadata: Metadata = {
     default: "PulsePass",
     template: "%s | PulsePass",
   },
-  description:
-    "Compre ingressos para shows e festivais com informação clara de lote, política de reembolso e QR para check-in.",
+  description: "Marketplace de ingressos para shows, cursos, festivais e eventos presenciais.",
   openGraph: {
     title: "PulsePass",
-    description:
-      "Agenda de shows e festivais com compra online e ingressos digitais com QR Code.",
+    description: "Encontre eventos perto de você, compre online e receba ingressos com QR Code.",
     type: "website",
     locale: "pt_BR",
   },
@@ -39,14 +37,16 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="pt-BR">
-      <body className={`${manrope.variable} ${bebasNeue.variable} antialiased`}>
-        <CartProvider>
-          <div className="site-bg min-h-screen">
-            <SiteHeader />
-            <main className="mx-auto w-full max-w-7xl px-4 py-8 md:px-8 md:py-10">{children}</main>
-            <SiteFooter />
-          </div>
-        </CartProvider>
+      <body className={`${manrope.variable} ${sora.variable} antialiased`}>
+        <ToastProvider>
+          <CartProvider>
+            <div className="page-bg min-h-screen">
+              <SiteHeader />
+              <main className="mx-auto w-full max-w-[1240px] px-4 py-6 md:px-6 md:py-8">{children}</main>
+              <SiteFooter />
+            </div>
+          </CartProvider>
+        </ToastProvider>
       </body>
     </html>
   );

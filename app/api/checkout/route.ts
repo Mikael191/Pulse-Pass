@@ -6,6 +6,7 @@ import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { paymentGateway } from "@/lib/payments";
 import { createOrderFromCheckout } from "@/lib/checkout";
 import { logServerError } from "@/lib/logger";
+import { buildEventTicketTiers } from "@/lib/marketplace";
 
 export async function POST(request: NextRequest) {
   const ip = getClientIp(request);
@@ -40,48 +41,62 @@ export async function POST(request: NextRequest) {
     }
 
     const totalItems = parsed.data.items.reduce((acc, item) => acc + item.quantity, 0);
-
     if (totalItems > 20) {
-      return NextResponse.json(
-        { message: "Limite máximo de 20 ingressos por pedido." },
-        { status: 400 },
-      );
+      return NextResponse.json({ message: "Limite máximo de 20 ingressos por pedido." }, { status: 400 });
     }
 
-    const eventPrices = await prisma.event.findMany({
+    const uniqueEventIds = Array.from(new Set(parsed.data.items.map((item) => item.eventId)));
+    const events = await prisma.event.findMany({
       where: {
-        id: { in: parsed.data.items.map((item) => item.eventId) },
-      },
-      select: {
-        id: true,
-        priceCents: true,
+        id: { in: uniqueEventIds },
       },
     });
 
-    const uniqueEventIds = new Set(parsed.data.items.map((item) => item.eventId));
-
-    if (eventPrices.length !== uniqueEventIds.size) {
+    if (events.length !== uniqueEventIds.length) {
       return NextResponse.json(
         { message: "Um dos eventos selecionados não está mais disponível." },
         { status: 404 },
       );
     }
 
-    const priceMap = new Map(eventPrices.map((event) => [event.id, event.priceCents]));
-    const subtotalEstimate = parsed.data.items.reduce((acc, item) => {
-      const price = priceMap.get(item.eventId) ?? 0;
-      return acc + price * item.quantity;
-    }, 0);
+    const eventMap = new Map(events.map((event) => [event.id, event]));
+    let subtotalEstimate = 0;
 
-    if (subtotalEstimate <= 0) {
-      return NextResponse.json({ message: "Carrinho inválido para checkout." }, { status: 400 });
+    for (const item of parsed.data.items) {
+      const event = eventMap.get(item.eventId);
+      if (!event) {
+        return NextResponse.json(
+          { message: "Um dos eventos selecionados não está mais disponível." },
+          { status: 404 },
+        );
+      }
+
+      const tier = buildEventTicketTiers(event).find((entry) => entry.id === item.tierId);
+      if (!tier) {
+        return NextResponse.json(
+          { message: "Um dos tipos de ingresso não está mais disponível." },
+          { status: 409 },
+        );
+      }
+
+      if (item.quantity > tier.maxPerOrder || item.quantity > tier.available) {
+        return NextResponse.json(
+          { message: `Quantidade indisponível para ${tier.type} em ${event.title}.` },
+          { status: 409 },
+        );
+      }
+
+      subtotalEstimate += tier.priceCents * item.quantity;
     }
 
-    const payment = await paymentGateway.charge({
-      amountCents: subtotalEstimate,
-      buyerEmail: parsed.data.buyerEmail,
-      orderReference: `${user.id}-${Date.now()}`,
-    });
+    const payment =
+      subtotalEstimate === 0
+        ? { success: true as const, provider: "free", reference: `free-${Date.now()}` }
+        : await paymentGateway.charge({
+            amountCents: subtotalEstimate,
+            buyerEmail: parsed.data.buyerEmail,
+            orderReference: `${user.id}-${Date.now()}`,
+          });
 
     if (!payment.success) {
       return NextResponse.json(
@@ -101,6 +116,7 @@ export async function POST(request: NextRequest) {
         EVENT_NOT_FOUND: 404,
         EVENT_CLOSED: 409,
         NOT_ENOUGH_TICKETS: 409,
+        INVALID_TIER: 409,
       } as const;
 
       return NextResponse.json(
